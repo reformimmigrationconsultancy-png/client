@@ -70,6 +70,8 @@ function TokenStatusBadge({ status, daysLeft, loading }) {
 }
 
 function FacebookTokenPanel() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'admin';
   const [tokenStatus, setTokenStatus] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -80,6 +82,19 @@ function FacebookTokenPanel() {
   const [showToken, setShowToken] = useState(false);
   const [updating, setUpdating] = useState(false);
   const [showManual, setShowManual] = useState(false);
+  const [actionError, setActionError] = useState(null);
+  const [subscribedApps, setSubscribedApps] = useState(null);
+
+  // Meta App / Page DB Config form
+  const [showAppConfig, setShowAppConfig] = useState(false);
+  const [savingConfig, setSavingConfig] = useState(false);
+  const [appConfigForm, setAppConfigForm] = useState({
+    pageId: '104743795363403',
+    appId: '',
+    appSecret: '',
+    verifyToken: 'manpreet',
+    adAccountId: 'act_836740425703894'
+  });
   
   // Webhook Monitor state
   const [webhookLogs, setWebhookLogs] = useState([]);
@@ -93,6 +108,26 @@ function FacebookTokenPanel() {
     try {
       const res = await api.get('/settings/facebook/token-status');
       setTokenStatus(res.data);
+      const cfg = res.data?.config;
+      if (cfg) {
+        setAppConfigForm(prev => ({
+          ...prev,
+          pageId: cfg.pageId || '104743795363403',
+          appId: cfg.appId || '',
+          appSecret: '',
+          verifyToken: cfg.verifyToken || 'manpreet',
+          adAccountId: cfg.adAccountId || 'act_836740425703894'
+        }));
+      }
+      if (res.data?.isValid) {
+        api.get('/settings/facebook/subscription-status')
+          .then(subRes => {
+            if (subRes.data?.success) setSubscribedApps(subRes.data.subscribedApps || []);
+          })
+          .catch(() => {});
+      } else {
+        setSubscribedApps(null);
+      }
     } catch (err) {
       setTokenStatus({ status: 'error', message: err.response?.data?.message || err.message });
     } finally {
@@ -121,15 +156,38 @@ function FacebookTokenPanel() {
     return () => clearInterval(interval);
   }, []);
 
+  const handleSaveAppConfig = async (e) => {
+    e.preventDefault();
+    setSavingConfig(true);
+    setActionError(null);
+    const tId = toast.loading('Saving Meta App & Page settings...');
+    try {
+      const res = await api.put('/settings/facebook/config', appConfigForm);
+      toast.success(res.data.message || 'Meta configuration saved!', { id: tId });
+      setAppConfigForm(prev => ({ ...prev, appSecret: '' }));
+      setShowAppConfig(false);
+      fetchStatus();
+    } catch (err) {
+      const msg = err.response?.data?.message || 'Failed to save Meta configuration';
+      toast.error(msg, { id: tId });
+      setActionError(msg);
+    } finally {
+      setSavingConfig(false);
+    }
+  };
+
   const handleRefresh = async () => {
     setRefreshing(true);
+    setActionError(null);
     const tId = toast.loading('Upgrading and fetching Permanent Page Token...');
     try {
       const res = await api.post('/settings/facebook/refresh-token');
       toast.success(res.data.message, { id: tId });
       fetchStatus();
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Refresh failed', { id: tId });
+      const msg = err.response?.data?.message || 'Refresh failed';
+      toast.error(msg, { id: tId });
+      setActionError(msg);
     } finally {
       setRefreshing(false);
     }
@@ -139,15 +197,22 @@ function FacebookTokenPanel() {
     e.preventDefault();
     if (!manualToken.trim()) return;
     setUpdating(true);
-    const tId = toast.loading('Upgrading token to Permanent Page Access Token...');
+    setActionError(null);
+    const tId = toast.loading('Validating & saving Meta Access Token...');
     try {
       const res = await api.post('/settings/facebook/update-token', { token: manualToken });
       toast.success(res.data.message, { id: tId });
+      if (res.data.subscriptionWarning) {
+        setActionError(`Token saved, but webhook subscription returned a warning: ${res.data.subscriptionWarning}`);
+      }
       setManualToken('');
       setShowManual(false);
       fetchStatus();
+      fetchLogs();
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Update failed', { id: tId });
+      const msg = err.response?.data?.message || 'Token update failed';
+      toast.error(msg, { id: tId });
+      setActionError(msg);
     } finally {
       setUpdating(false);
     }
@@ -155,12 +220,16 @@ function FacebookTokenPanel() {
 
   const handleSubscribePage = async () => {
     setSubscribing(true);
+    setActionError(null);
     const tId = toast.loading('Subscribing Facebook Page to Lead Ads Webhooks...');
     try {
       const res = await api.post('/settings/facebook/subscribe-page');
       toast.success(res.data.message || 'Page subscribed to Webhooks!', { id: tId });
+      if (res.data.subscribedApps) setSubscribedApps(res.data.subscribedApps);
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Subscription failed', { id: tId });
+      const msg = err.response?.data?.message || 'Subscription failed';
+      toast.error(msg, { id: tId });
+      setActionError(msg);
     } finally {
       setSubscribing(false);
     }
@@ -168,13 +237,16 @@ function FacebookTokenPanel() {
 
   const handleSendTestLead = async () => {
     setTestingLead(true);
+    setActionError(null);
     const tId = toast.loading('Sending simulated Meta Lead Ad to CRM pipeline...');
     try {
       await api.post('/settings/test-lead', { source: 'facebook' });
       toast.success('🎉 Test Meta Lead sent! Check your Revenue Pipeline!', { id: tId });
       fetchLogs();
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Test lead failed', { id: tId });
+      const msg = err.response?.data?.message || 'Test lead failed';
+      toast.error(msg, { id: tId });
+      setActionError(msg);
     } finally {
       setTestingLead(false);
     }
@@ -182,6 +254,7 @@ function FacebookTokenPanel() {
 
   const handleSyncHistorical = async () => {
     setSyncingHistorical(true);
+    setActionError(null);
     const tId = toast.loading('Fetching all historical leads from Facebook Leadgen Forms...');
     try {
       const res = await api.post('/clients/sync-meta-leads');
@@ -192,8 +265,11 @@ function FacebookTokenPanel() {
         toast.success('All leads from Meta forms are already up to date!', { id: tId });
       }
       fetchLogs();
+      fetchStatus();
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Historical sync failed', { id: tId });
+      const msg = err.response?.data?.message || 'Historical sync failed';
+      toast.error(msg, { id: tId });
+      setActionError(msg);
     } finally {
       setSyncingHistorical(false);
     }
@@ -215,8 +291,11 @@ function FacebookTokenPanel() {
   const isExpiringSoon = tokenStatus?.status === 'expiring_soon';
   const isPermanent = tokenStatus?.neverExpires === true || tokenStatus?.expiresAt === 'Never Expires';
 
-  const derivedWebhookUrl = `${BACKEND_URL}/webhook/facebook`;
-  const defaultVerifyToken = "manpreet";
+  const derivedWebhookUrl = `${BACKEND_URL.replace(/\/+$/, '')}/webhook/facebook`;
+  const activeVerifyToken = tokenStatus?.config?.verifyToken || 'manpreet';
+  const activePageId = tokenStatus?.config?.pageId || '104743795363403';
+  const activeAppId = tokenStatus?.config?.appId || tokenStatus?.appId || 'Not set';
+  const hasAppSecret = Boolean(tokenStatus?.config?.hasAppSecret);
 
   return (
     <div className="space-y-6">
@@ -267,10 +346,131 @@ function FacebookTokenPanel() {
 
         {isExpiredOrError && (
           <div className="mt-4 p-3 bg-white border border-red-200 rounded-xl text-xs text-red-700 font-medium leading-relaxed">
-            <strong>⚠️ Token Setup Required:</strong> Your Facebook access token is invalid or expired. Real-time leads will not sync and Facebook messaging will be disabled until a token is set below.
+            <strong>⚠️ Token Setup Required:</strong> {tokenStatus?.message || 'Your Facebook access token is invalid or expired. Real-time leads will not sync until a valid token is saved below.'}
           </div>
         )}
+
+        {/* Active Page & App Summary Pills */}
+        <div className="mt-3 pt-3 border-t border-slate-200/60 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+          <div className="flex flex-wrap items-center gap-2 text-slate-600">
+            <span className="px-2 py-0.5 bg-white/80 rounded-md border border-slate-200 font-mono">
+              Page ID: <strong>{activePageId}</strong>
+            </span>
+            <span className="px-2 py-0.5 bg-white/80 rounded-md border border-slate-200 font-mono">
+              App ID: <strong>{activeAppId}</strong>
+            </span>
+            <span className={`px-2 py-0.5 rounded-md border font-semibold ${hasAppSecret ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-amber-50 border-amber-200 text-amber-700'}`}>
+              App Secret: {hasAppSecret ? `Set (${tokenStatus?.config?.appSecretPreview})` : 'Not Set'}
+            </span>
+            {Array.isArray(subscribedApps) && (
+              <span className={`px-2 py-0.5 rounded-md border font-semibold ${subscribedApps.length > 0 ? 'bg-blue-50 border-blue-200 text-blue-700' : 'bg-amber-50 border-amber-200 text-amber-700'}`}>
+                Page Apps Subscribed: {subscribedApps.length}
+              </span>
+            )}
+          </div>
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={() => setShowAppConfig(!showAppConfig)}
+              className="text-blue-600 hover:text-blue-800 font-bold hover:underline cursor-pointer"
+            >
+              {showAppConfig ? 'Hide App Settings' : 'Configure App / Page IDs'}
+            </button>
+          )}
+        </div>
       </div>
+
+      {/* Persistent Diagnostic Error Alert */}
+      {actionError && (
+        <div className="p-4 bg-red-50 border border-red-200 rounded-2xl flex items-start justify-between gap-3 text-xs text-red-800">
+          <div className="space-y-1">
+            <p className="font-bold text-red-900">Meta Integration Diagnostic Message</p>
+            <p className="leading-relaxed break-words">{actionError}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setActionError(null)}
+            className="text-red-500 hover:text-red-700 font-bold px-2 py-1 rounded hover:bg-red-100 shrink-0"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {/* Meta App & Page DB Configuration Form */}
+      {showAppConfig && isAdmin && (
+        <form onSubmit={handleSaveAppConfig} className="p-5 bg-white rounded-2xl border border-indigo-200 space-y-4 shadow-sm">
+          <div className="flex items-center justify-between">
+            <div>
+              <h5 className="font-bold text-slate-900 text-sm">Meta App &amp; Page Configuration (Saved in Database)</h5>
+              <p className="text-xs text-slate-500">Persisted in MongoDB so Render redeploys never lose your App or Page IDs.</p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Facebook Page ID *</label>
+              <input
+                type="text"
+                required
+                value={appConfigForm.pageId}
+                onChange={(e) => setAppConfigForm({ ...appConfigForm, pageId: e.target.value })}
+                placeholder="104743795363403"
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 px-3 text-xs font-mono focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              />
+            </div>
+            <div>
+              <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Meta App ID</label>
+              <input
+                type="text"
+                value={appConfigForm.appId}
+                onChange={(e) => setAppConfigForm({ ...appConfigForm, appId: e.target.value })}
+                placeholder="CRM Meta App ID"
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 px-3 text-xs font-mono focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              />
+            </div>
+            <div>
+              <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">
+                Meta App Secret {hasAppSecret ? `(Current: ${tokenStatus?.config?.appSecretPreview})` : ''}
+              </label>
+              <input
+                type="password"
+                value={appConfigForm.appSecret}
+                onChange={(e) => setAppConfigForm({ ...appConfigForm, appSecret: e.target.value })}
+                placeholder={hasAppSecret ? 'Leave blank to keep existing secret' : 'Enter Meta App Secret'}
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 px-3 text-xs font-mono focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              />
+            </div>
+            <div>
+              <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Webhook Verify Token</label>
+              <input
+                type="text"
+                value={appConfigForm.verifyToken}
+                onChange={(e) => setAppConfigForm({ ...appConfigForm, verifyToken: e.target.value })}
+                placeholder="manpreet"
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 px-3 text-xs font-mono focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              />
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setShowAppConfig(false)}
+              className="px-4 py-2 text-xs font-bold text-slate-600 bg-slate-100 rounded-xl hover:bg-slate-200"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={savingConfig}
+              className="px-5 py-2 text-xs font-bold text-white bg-indigo-600 rounded-xl hover:bg-indigo-700 disabled:opacity-50"
+            >
+              {savingConfig ? 'Saving...' : 'Save Configuration'}
+            </button>
+          </div>
+        </form>
+      )}
 
       {/* Quick Diagnostic & Action Bar */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -424,11 +624,11 @@ function FacebookTokenPanel() {
               <input
                 readOnly
                 type="text"
-                value={defaultVerifyToken}
+                value={activeVerifyToken}
                 className="flex-1 bg-slate-50 border border-slate-200 rounded-xl py-2 px-3 text-xs font-mono select-all focus:outline-none"
               />
               <button
-                onClick={() => copyToClipboard(defaultVerifyToken, 'token')}
+                onClick={() => copyToClipboard(activeVerifyToken, 'token')}
                 className="px-3 bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-600 text-xs font-bold rounded-xl transition-all"
               >
                 {copiedToken ? 'Copied' : 'Copy'}
@@ -472,9 +672,9 @@ function FacebookTokenPanel() {
               if (log.status === 'duplicate') {
                 statusColor = 'bg-blue-500/10 text-blue-400 border-blue-500/25';
                 statusLabel = 'Duplicate (Skipped)';
-              } else if (log.status === 'failed') {
+              } else if (log.status === 'failed' || log.status === 'invalid_signature') {
                 statusColor = 'bg-red-500/10 text-red-400 border-red-500/25';
-                statusLabel = 'Failed';
+                statusLabel = log.status === 'invalid_signature' ? 'Invalid Signature' : 'Failed';
               } else if (log.status === 'ignored') {
                 statusColor = 'bg-slate-500/10 text-slate-400 border-slate-500/25';
                 statusLabel = 'Ignored';

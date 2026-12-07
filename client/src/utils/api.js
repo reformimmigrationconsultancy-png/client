@@ -2,15 +2,14 @@ import axios from 'axios';
 
 const isDev = import.meta.env.DEV;
 
-const pathname = window.location.pathname;
-const hasLeadPrefix = pathname === '/lead' || pathname.startsWith('/lead/');
-
-export const BACKEND_URL = isDev
+const rawBackendUrl = isDev
   ? `${window.location.protocol}//${window.location.hostname}:8000`
   : import.meta.env.VITE_BACKEND_URL || 'https://server-d8dt.onrender.com';
 
+export const BACKEND_URL = String(rawBackendUrl).replace(/\/+$/, '');
+
 const api = axios.create({
-  baseURL: `${BACKEND_URL.replace(/\/+$/, '')}/api`,
+  baseURL: `${BACKEND_URL}/api`,
 });
 
 api.interceptors.request.use(
