@@ -294,7 +294,7 @@ export default function ClientPortal({ isPublic = false }) {
 
           <div className="mt-8 pt-6 border-t border-slate-100 flex items-center justify-center gap-2 text-xs text-slate-500">
             <ShieldCheckIcon className="w-4 h-4 text-emerald-600" />
-            <span>Assigned to certified counselor • Maninder Pal Singh</span>
+            <span>Assigned to certified counselor • Reform Immigration Consultancy</span>
           </div>
         </div>
       </div>
@@ -316,12 +316,12 @@ export default function ClientPortal({ isPublic = false }) {
         <div className="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-slate-900 flex items-center justify-center text-white font-black text-base shadow-sm">
-              M
+              R
             </div>
             <div>
-              <h1 className="text-sm font-bold text-slate-900 leading-none">Maninder Pal Singh</h1>
+              <h1 className="text-sm font-bold text-slate-900 leading-none">Reform Immigration Consultancy</h1>
               <p className="text-[11px] font-semibold text-slate-500 mt-0.5">
-                Visa & Immigration Services
+                Visa &amp; Immigration Services
               </p>
             </div>
           </div>
@@ -892,7 +892,7 @@ export default function ClientPortal({ isPublic = false }) {
         {/* Footer Guarantee */}
         <div className="mt-6 text-center text-xs text-slate-400 flex items-center justify-center gap-2">
           <ShieldCheckIcon className="w-4 h-4 text-emerald-600" />
-          <span>Strictly confidential • Verified & protected by Maninder Pal Singh</span>
+          <span>Strictly confidential • Verified & protected by Reform Immigration Consultancy</span>
         </div>
 
       </main>

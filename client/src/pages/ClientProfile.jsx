@@ -294,7 +294,7 @@ export default function ClientProfile() {
   const handleSendWhatsApp = async () => {
     const link = await getPortalLink();
     const cleanPhone = (client.phone || '').replace(/[^0-9]/g, '');
-    const message = `Hello ${client.fullName},\n\nPlease complete your Visa Assessment & Document submission using this secure link:\n${link}\n\nThank you,\nManinder Pal Singh Immigration Services`;
+    const message = `Hello ${client.fullName},\n\nPlease complete your Visa Assessment & Document submission using this secure link:\n${link}\n\nThank you,\nReform Immigration Consultancy`;
     const waUrl = cleanPhone 
       ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`
       : `https://wa.me/?text=${encodeURIComponent(message)}`;

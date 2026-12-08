@@ -206,7 +206,7 @@ export default function EmailTemplates() {
           <div className="flex items-center gap-2">
             <h1 className="text-xl font-bold text-slate-900 tracking-tight">Email Template Center</h1>
             <span className="bg-blue-100 text-blue-800 text-xs font-extrabold px-2.5 py-0.5 rounded-full border border-blue-200">
-              Commercial CRM
+              Reform Immigration Consultancy
             </span>
           </div>
           <p className="text-xs text-slate-500 mt-0.5">Create, personalize, and reuse email templates across your CRM automations and outreach.</p>

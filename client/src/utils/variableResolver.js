@@ -12,8 +12,8 @@ export const SUPPORTED_VARIABLES = [
   { tag: '{{company}}', key: 'company', category: 'Lead', label: 'Company', example: 'Acme Corp' },
   { tag: '{{lead_source}}', key: 'lead_source', category: 'Lead', label: 'Lead Source', example: 'Meta Ads' },
   { tag: '{{lead_stage}}', key: 'lead_stage', category: 'Lead', label: 'Lead Stage', example: 'Contacted' },
-  { tag: '{{assigned_to}}', key: 'assigned_to', category: 'Assignment', label: 'Assigned To', example: 'Maninder Pal Singh' },
-  { tag: '{{admin_name}}', key: 'admin_name', category: 'CRM', label: 'Admin Name', example: 'Maninder Pal Singh' },
+  { tag: '{{assigned_to}}', key: 'assigned_to', category: 'Assignment', label: 'Assigned To', example: 'Reform Immigration Consultancy' },
+  { tag: '{{admin_name}}', key: 'admin_name', category: 'CRM', label: 'Admin Name', example: 'Reform Immigration Consultancy' },
 ];
 
 export const VALID_VARIABLE_TAGS = new Set([
@@ -65,7 +65,7 @@ export function extractNameComponents(lead) {
 /**
  * Resolves all variables in a template string dynamically against lead data.
  */
-export function resolveVariables(text, lead = null, adminName = 'Maninder Pal Singh') {
+export function resolveVariables(text, lead = null, adminName = 'Reform Immigration Consultancy') {
   if (!text || typeof text !== 'string') return '';
 
   const { fullName, firstName, lastName } = extractNameComponents(lead);
@@ -147,7 +147,7 @@ export function validateVariables(text) {
 /**
  * Generates resolved variable dictionary for preview display.
  */
-export function getVariableDictionary(lead = null, adminName = 'Maninder Pal Singh') {
+export function getVariableDictionary(lead = null, adminName = 'Reform Immigration Consultancy') {
   const { fullName, firstName, lastName } = extractNameComponents(lead);
 
   let assignedTo = 'Support Team';

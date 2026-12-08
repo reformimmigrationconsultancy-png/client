@@ -427,7 +427,7 @@ export default function FollowUps() {
           <div className="flex items-center gap-2">
             <h1 className="text-xl font-bold text-slate-900 tracking-tight">Follow-ups & Work Center</h1>
             <span className="bg-slate-100 text-slate-700 text-xs font-semibold px-2.5 py-0.5 rounded-full border border-slate-200">
-              Commercial CRM
+              Reform Immigration Consultancy
             </span>
           </div>
           <p className="text-xs text-slate-500 mt-0.5">Stay on top of every lead task, scheduled call, and automated action.</p>

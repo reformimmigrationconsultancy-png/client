@@ -42,8 +42,8 @@ export default function Sidebar({ onClose }) {
   const { pathname } = useLocation();
   const { user, logout } = useAuth();
 
-  const userInitial = user?.name ? user.name.charAt(0).toUpperCase() : 'M';
-  const userName = user?.name || 'Maninder Pal Singh';
+  const userInitial = user?.name ? user.name.charAt(0).toUpperCase() : 'R';
+  const userName = user?.name || 'Reform Immigration Consultancy';
   const isAdmin = user?.role === 'admin';
   const permissions = user?.permissions || {};
 
@@ -84,16 +84,16 @@ export default function Sidebar({ onClose }) {
       <div>
         {/* Brand Header */}
         <div className="flex h-[70px] shrink-0 items-center justify-between px-5 border-b border-slate-100 bg-white">
-          <div className="flex items-center gap-3.5">
-            <div className="w-10 h-10 rounded-xl bg-slate-900 flex items-center justify-center shadow-xs text-white font-extrabold text-[15px] tracking-tight ring-1 ring-black/5">
-              M
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 shrink-0 rounded-xl bg-slate-900 flex items-center justify-center shadow-xs text-white font-extrabold text-[15px] tracking-tight ring-1 ring-black/5">
+              R
             </div>
-            <div className="flex flex-col">
-              <span className="text-[15.5px] font-extrabold text-slate-900 tracking-tight leading-snug">
-                Maninder Pal Singh
+            <div className="flex flex-col min-w-0">
+              <span className="text-[13px] font-extrabold text-slate-900 tracking-tight leading-tight">
+                Reform Immigration Consultancy
               </span>
-              <span className="text-[11px] font-bold text-slate-500 tracking-wider uppercase mt-0.5">
-                Commercial CRM
+              <span className="text-[10.5px] font-bold text-slate-500 tracking-wider uppercase mt-0.5">
+                Immigration CRM
               </span>
             </div>
           </div>

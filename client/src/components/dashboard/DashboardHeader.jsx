@@ -33,7 +33,7 @@ export default function DashboardHeader({ user, onComposeClick }) {
 
   const handleShareWhatsApp = () => {
     const link = `${window.location.origin}/apply`;
-    const message = `Hello,\n\nPlease complete your Visa Assessment & Document submission using this link:\n${link}\n\nThank you,\nManinder Pal Singh Immigration Services`;
+    const message = `Hello,\n\nPlease complete your Visa Assessment & Document submission using this link:\n${link}\n\nThank you,\nReform Immigration Consultancy`;
     window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, '_blank');
   };
 

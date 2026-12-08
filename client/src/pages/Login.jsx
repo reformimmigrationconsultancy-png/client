@@ -39,7 +39,7 @@ export default function Login() {
           Sign in to your account
         </h2>
         <p className="mt-2 text-center text-sm text-slate-500">
-          Welcome back to the CRM dashboard
+          Welcome back to Reform Immigration Consultancy
         </p>
       </div>
 
