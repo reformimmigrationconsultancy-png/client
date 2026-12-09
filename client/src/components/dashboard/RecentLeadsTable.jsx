@@ -11,15 +11,7 @@ import {
 } from '@heroicons/react/24/outline';
 import { ChatBubbleLeftRightIcon, GlobeAltIcon, UserGroupIcon } from '@heroicons/react/24/solid';
 import { toast } from 'react-hot-toast';
-
-const STAGE_CONFIG = {
-  new_lead: { label: 'New Lead', bg: 'bg-blue-50 text-blue-700 border-blue-200/80', dot: 'bg-blue-500 ring-blue-200' },
-  contacted: { label: 'Contacted', bg: 'bg-indigo-50 text-indigo-700 border-indigo-200/80', dot: 'bg-indigo-500 ring-indigo-200' },
-  interested: { label: 'Negotiation', bg: 'bg-purple-50 text-purple-700 border-purple-200/80', dot: 'bg-purple-500 ring-purple-200' },
-  documents_received: { label: 'Documentation', bg: 'bg-amber-50 text-amber-700 border-amber-200/80', dot: 'bg-amber-500 ring-amber-200' },
-  approved: { label: 'Approved', bg: 'bg-emerald-50 text-emerald-700 border-emerald-200/80', dot: 'bg-emerald-500 ring-emerald-200' },
-  closed: { label: 'Closed/Won', bg: 'bg-slate-100 text-slate-700 border-slate-200', dot: 'bg-slate-400 ring-slate-200' }
-};
+import { buildStageMap, resolveStageInfo } from '../../utils/stages';
 
 const SourceBadge = ({ source }) => {
   const src = (source || 'manual').toLowerCase();
@@ -55,10 +47,11 @@ const SourceBadge = ({ source }) => {
   );
 };
 
-export default function RecentLeadsTable({ leads = [], loading = false, user: propUser }) {
+export default function RecentLeadsTable({ leads = [], stages = [], loading = false, user: propUser }) {
   const navigate = useNavigate();
   const { user: authUser } = useAuth();
   const user = propUser || authUser;
+  const stageMap = buildStageMap(stages);
 
   const handleCopyLeadLink = (lead, e) => {
     e.stopPropagation();
@@ -167,7 +160,7 @@ export default function RecentLeadsTable({ leads = [], loading = false, user: pr
             </thead>
             <tbody className="divide-y divide-slate-100">
               {leads.map((lead) => {
-                const stageInfo = STAGE_CONFIG[lead.stage] || STAGE_CONFIG['new_lead'];
+                const stageInfo = resolveStageInfo(lead.stage, stageMap);
                 return (
                   <tr 
                     key={lead._id}
@@ -217,9 +210,9 @@ export default function RecentLeadsTable({ leads = [], loading = false, user: pr
 
                     {/* Status */}
                     <td className="py-3.5 px-6 whitespace-nowrap">
-                      <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${stageInfo.bg}`}>
-                        <span className={`w-1.5 h-1.5 rounded-full ${stageInfo.dot} ring-2`}></span>
-                        {stageInfo.label}
+                      <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${stageInfo.pill}`}>
+                        <span className={`w-1.5 h-1.5 rounded-full ${stageInfo.dotRing} ring-2`}></span>
+                        {stageInfo.title}
                       </span>
                     </td>
 

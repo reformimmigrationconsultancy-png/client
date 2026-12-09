@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import api from '../utils/api';
+import { DEFAULT_STAGES, buildStageMap, resolveStageInfo } from '../utils/stages';
 import { toast } from 'react-hot-toast';
 import { format } from 'date-fns';
 import { 
@@ -37,6 +38,7 @@ export default function ClientProfile() {
   const [executions, setExecutions] = useState([]);
   const [reminders, setReminders] = useState([]);
   const [teamMembers, setTeamMembers] = useState([]);
+  const [stages, setStages] = useState(DEFAULT_STAGES);
   const [isAssigning, setIsAssigning] = useState(false);
 
   useEffect(() => {
@@ -47,6 +49,14 @@ export default function ClientProfile() {
         }
       })
       .catch(err => console.error('Failed to load team members:', err));
+
+    api.get('/stages')
+      .then(res => {
+        if (res.data?.success && Array.isArray(res.data.stages) && res.data.stages.length > 0) {
+          setStages(res.data.stages);
+        }
+      })
+      .catch(err => console.error('Failed to load stages:', err));
   }, []);
 
   const handleAssignChange = async (userId) => {
@@ -222,7 +232,7 @@ export default function ClientProfile() {
       toast.success('Profile updated');
     } catch (err) {
       console.error(err);
-      toast.error('Update failed');
+      toast.error(err.response?.data?.message || 'Update failed');
     }
   };
 
@@ -324,8 +334,8 @@ export default function ClientProfile() {
             <div className="flex flex-col">
               <div className="flex items-center gap-2">
                 <h1 className="text-[18px] font-bold text-slate-900 tracking-tight leading-none">{client.fullName}</h1>
-                <span className="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 text-[10px] font-bold border border-blue-100 uppercase tracking-wide">
-                  {client.stage.replace('_', ' ')}
+                <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold border uppercase tracking-wide ${resolveStageInfo(client.stage, buildStageMap(stages)).pill}`}>
+                  {resolveStageInfo(client.stage, buildStageMap(stages)).title}
                 </span>
               </div>
               <div className="flex items-center gap-3 text-[12px] text-slate-500 mt-1">
@@ -419,7 +429,9 @@ export default function ClientProfile() {
                 </div>
                 <div>
                   <span className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">Pipeline Stage</span>
-                  <span className="text-[14px] font-medium text-slate-900 capitalize">{client.stage.replace('_', ' ')}</span>
+                  <span className="text-[14px] font-medium text-slate-900">
+                    {resolveStageInfo(client.stage, buildStageMap(stages)).title}
+                  </span>
                 </div>
                 <div>
                   <span className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">Lead Value</span>
@@ -829,8 +841,8 @@ export default function ClientProfile() {
               <h3 className="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-3">Status Overview</h3>
               <div className="flex items-center justify-between mb-3">
                 <span className="text-[13px] font-medium text-slate-600">Current Stage</span>
-                <span className="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 text-[11px] font-bold capitalize">
-                  {client.stage.replace('_', ' ')}
+                <span className={`px-2 py-0.5 rounded-md border text-[11px] font-bold ${resolveStageInfo(client.stage, buildStageMap(stages)).pill}`}>
+                  {resolveStageInfo(client.stage, buildStageMap(stages)).title}
                 </span>
               </div>
               <div className="flex items-center justify-between gap-2">
@@ -1016,12 +1028,9 @@ export default function ClientProfile() {
                        value={editData.stage}
                        onChange={e => setEditData({...editData, stage: e.target.value})}
                     >
-                       <option value="new_lead">New Opportunity</option>
-                       <option value="contacted">Contact Established</option>
-                       <option value="interested">High Interest</option>
-                       <option value="documents_received">Verification Underway</option>
-                       <option value="approved">Final Approval</option>
-                       <option value="closed">Cycle Closed</option>
+                       {stages.map((st) => (
+                         <option key={st.key} value={st.key}>{st.title}</option>
+                       ))}
                     </select>
                  </div>
 

@@ -278,11 +278,13 @@ export default function Layout() {
             {/* User Mini Profile */}
             <div className="flex items-center gap-2.5 pl-2 border-l border-slate-200/80">
               <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-indigo-600 to-indigo-700 text-white font-bold text-xs flex items-center justify-center shadow-2xs ring-2 ring-indigo-50">
-                {user.name?.charAt(0) || 'M'}
+                {user.name?.charAt(0)?.toUpperCase() || 'R'}
               </div>
               <div className="hidden md:flex flex-col">
-                <span className="text-xs font-bold text-slate-800 leading-tight">{user.name || 'Admin'}</span>
-                <span className="text-[10px] text-slate-400 font-medium">Administrator</span>
+                <span className="text-xs font-bold text-slate-800 leading-tight">{user.name || 'User'}</span>
+                <span className="text-[10px] text-slate-400 font-medium">
+                  {user.role === 'admin' ? 'Administrator' : 'Team Member'}
+                </span>
               </div>
             </div>
           </div>

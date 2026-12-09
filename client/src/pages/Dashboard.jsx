@@ -16,6 +16,7 @@ export default function Dashboard() {
 
   const [stats, setStats] = useState(null);
   const [recentLeads, setRecentLeads] = useState([]);
+  const [stages, setStages] = useState([]);
   const [loading, setLoading] = useState(true);
   const [reminders, setReminders] = useState([]);
   const [isComposeOpen, setIsComposeOpen] = useState(false);
@@ -26,35 +27,42 @@ export default function Dashboard() {
     // Socket.io for live updates on dashboard
     const socket = io(BACKEND_URL, { withCredentials: true, transports: ['polling', 'websocket'] });
 
-    socket.on('new_lead', (newLead) => {
-      // If user is staff with restricted permissions, ignore unassigned leads
-      if (user?.role === 'staff' && !user?.permissions?.viewAllLeads) {
-        const assignedId = newLead?.assignedTo?._id || newLead?.assignedTo;
-        if (String(assignedId) !== String(user._id)) {
+    const handleScopedRefresh = (leadPayload) => {
+      if (leadPayload && user?.role === 'staff' && !user?.permissions?.viewAllLeads) {
+        const assignedId = leadPayload?.assignedTo?._id || leadPayload?.assignedTo;
+        if (String(assignedId) !== String(user?._id)) {
           return;
         }
       }
       fetchDashboardData();
-    });
+    };
 
-    socket.on('new_client', () => {
+    const handleRefresh = () => {
       fetchDashboardData();
-    });
+    };
+
+    socket.on('new_lead', handleScopedRefresh);
+    socket.on('new_client', handleRefresh);
+    socket.on('update_lead', handleRefresh);
+    socket.on('update_client', handleRefresh);
 
     return () => {
-      socket.off('new_lead');
-      socket.off('new_client');
+      socket.off('new_lead', handleScopedRefresh);
+      socket.off('new_client', handleRefresh);
+      socket.off('update_lead', handleRefresh);
+      socket.off('update_client', handleRefresh);
       socket.close();
     };
-  }, []);
+  }, [user?._id, user?.role, user?.permissions?.viewAllLeads]);
 
   const fetchDashboardData = async () => {
     try {
       setLoading(true);
-      const [statsRes, clientsRes, remindersRes] = await Promise.all([
+      const [statsRes, clientsRes, remindersRes, stagesRes] = await Promise.all([
         api.get('/dashboard/stats'),
         api.get('/clients?limit=8'),
-        api.get('/reminders')
+        api.get('/reminders'),
+        api.get('/stages')
       ]);
 
       if (statsRes.data.success) {
@@ -64,9 +72,13 @@ export default function Dashboard() {
       if (clientsRes.data.success) {
         setRecentLeads(clientsRes.data.clients || []);
       }
-      
+
       if (remindersRes.data && remindersRes.data.success) {
         setReminders(remindersRes.data.reminders || []);
+      }
+
+      if (stagesRes.data?.success) {
+        setStages(stagesRes.data.stages || []);
       }
     } catch (err) {
       console.error('Failed to load dashboard data:', err);
@@ -76,7 +88,7 @@ export default function Dashboard() {
   };
 
   const handleNavigateStage = (stage) => {
-    navigate('/leads');
+    navigate(stage && stage !== 'all' ? `/leads?stage=${encodeURIComponent(stage)}` : '/leads');
   };
 
   if (loading && !stats) {
@@ -99,12 +111,18 @@ export default function Dashboard() {
         <DashboardHeader user={user} onComposeClick={() => setIsComposeOpen(true)} />
 
         {/* 2. KPI Summary Cards */}
-        <KpiCards stats={stats} reminders={reminders} onNavigateStage={handleNavigateStage} />
+        <KpiCards
+          stats={stats}
+          reminders={reminders}
+          onNavigateStage={handleNavigateStage}
+          onNavigateFollowUps={() => navigate('/followups')}
+        />
 
         {/* 3. Main CRM Dashboard Content */}
         <div className="flex flex-col gap-6">
           <RecentLeadsTable 
             leads={recentLeads} 
+            stages={stages}
             loading={loading} 
             user={user} 
           />

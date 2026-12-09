@@ -8,7 +8,7 @@ import {
   CheckCircleIcon
 } from '@heroicons/react/24/outline';
 
-export default function KpiCards({ stats, reminders = [], onNavigateStage }) {
+export default function KpiCards({ stats, reminders = [], onNavigateStage, onNavigateFollowUps }) {
   const totalLeads = stats?.totalLeads || 0;
   const newLeads = stats?.pipeline?.newLeads || 0;
   const openConvs = stats?.openConversations || 0;
@@ -66,7 +66,7 @@ export default function KpiCards({ stats, reminders = [], onNavigateStage }) {
         : 'from-amber-500/10 to-amber-500/5 text-amber-600 border-amber-100',
       iconBg: overdueCount > 0 ? 'bg-rose-50 text-rose-600' : 'bg-amber-50 text-amber-600',
       badge: overdueCount > 0 ? 'Needs Attention' : 'Healthy',
-      onClick: () => window.location.href = '/followups'
+      onClick: () => (onNavigateFollowUps ? onNavigateFollowUps() : (window.location.href = '/followups'))
     }
   ];
 

@@ -20,22 +20,31 @@ import {
 } from '@heroicons/react/24/outline';
 import { ChatBubbleLeftRightIcon } from '@heroicons/react/24/solid';
 import io from 'socket.io-client';
-
-const STAGES = {
-  new_lead: { id: 'new_lead', title: 'New Opportunity', color: 'blue', icon: '🎯', bg: 'bg-blue-50', text: 'text-blue-700', border: 'border-blue-200' },
-  contacted: { id: 'contacted', title: 'Contacted', color: 'indigo', icon: '📞', bg: 'bg-indigo-50', text: 'text-indigo-700', border: 'border-indigo-200' },
-  interested: { id: 'interested', title: 'Negotiation', color: 'purple', icon: '🤝', bg: 'bg-purple-50', text: 'text-purple-700', border: 'border-purple-200' },
-  documents_received: { id: 'documents_received', title: 'Documentation', color: 'amber', icon: '📄', bg: 'bg-amber-50', text: 'text-amber-700', border: 'border-amber-200' },
-  approved: { id: 'approved', title: 'Approved', color: 'emerald', icon: '✅', bg: 'bg-emerald-50', text: 'text-emerald-700', border: 'border-emerald-200' },
-  closed: { id: 'closed', title: 'Closed/Won', color: 'slate', icon: '🏆', bg: 'bg-slate-100', text: 'text-slate-700', border: 'border-slate-300' },
-};
+import { DEFAULT_STAGES, buildStageMap, resolveStageInfo } from '../utils/stages';
 
 const SourceIcon = ({ source }) => {
   switch (source?.toLowerCase()) {
     case 'facebook': return <ChatBubbleLeftRightIcon className="w-3.5 h-3.5 text-[#1877F2]" />;
     case 'instagram': return <ChatBubbleLeftRightIcon className="w-3.5 h-3.5 text-[#E4405F]" />;
+    case 'whatsapp': return <ChatBubbleLeftRightIcon className="w-3.5 h-3.5 text-emerald-600" />;
     default: return <UserGroupIcon className="w-3.5 h-3.5 text-slate-400" />;
   }
+};
+
+const formatSourceLabel = (item) => {
+  if (item.metaData?.formName) return item.metaData.formName;
+  const src = (item.source || 'manual').toLowerCase();
+  const labels = {
+    facebook: 'Meta Ads',
+    instagram: 'Instagram Ads',
+    google: 'Google Ads',
+    portal: 'Visa Portal',
+    website: 'Website Form',
+    whatsapp: 'WhatsApp',
+    call: 'Inbound Call',
+    manual: 'Manual Entry'
+  };
+  return labels[src] || 'Manual Entry';
 };
 
 export default function Leads() {
@@ -50,6 +59,7 @@ export default function Leads() {
   const canViewFinancials = isAdmin || Boolean(user?.permissions?.viewFinancials);
 
   const [columns, setColumns] = useState({});
+  const [stagesList, setStagesList] = useState(DEFAULT_STAGES);
   const [allLeads, setAllLeads] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeStageFilter, setActiveStageFilter] = useState('all');
@@ -72,8 +82,10 @@ export default function Leads() {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [newLead, setNewLead] = useState({
-    fullName: '', email: '', phone: '', source: 'facebook', stage: 'new_lead', loanAmount: '', propertyValue: ''
+    fullName: '', email: '', phone: '', source: 'manual', stage: 'new_lead', loanAmount: '', propertyValue: ''
   });
+
+  const stageMap = useMemo(() => buildStageMap(stagesList), [stagesList]);
 
   useEffect(() => {
     api.get('/auth/team-members')
@@ -95,6 +107,10 @@ export default function Leads() {
     const q = searchParams.get('search');
     if (q) {
       setSearchQuery(q);
+    }
+    const stageParam = searchParams.get('stage');
+    if (stageParam) {
+      setActiveStageFilter(stageParam);
     }
   }, [searchParams]);
 
@@ -133,12 +149,22 @@ export default function Leads() {
   const fetchLeads = async () => {
     try {
       setLoading(true);
-      const res = await api.get('/clients?limit=1000');
-      const leads = res.data.clients || [];
+      const [clientsRes, stagesRes] = await Promise.all([
+        api.get('/clients?limit=5000'),
+        api.get('/stages').catch(() => null)
+      ]);
+
+      const fetchedStages = (stagesRes?.data?.success && Array.isArray(stagesRes.data.stages) && stagesRes.data.stages.length > 0)
+        ? stagesRes.data.stages
+        : DEFAULT_STAGES;
+      setStagesList(fetchedStages);
+
+      const leads = clientsRes.data.clients || [];
       setAllLeads(leads);
 
-      const initialColumns = Object.keys(STAGES).reduce((acc, key) => {
-        acc[key] = { ...STAGES[key], items: leads.filter(l => l.stage === key) };
+      const dynamicMap = buildStageMap(fetchedStages);
+      const initialColumns = Object.keys(dynamicMap).reduce((acc, key) => {
+        acc[key] = { ...dynamicMap[key], items: leads.filter(l => l.stage === key) };
         return acc;
       }, {});
       setColumns(initialColumns);
@@ -400,8 +426,8 @@ export default function Leads() {
                 className="appearance-none bg-white border border-slate-200 rounded-lg py-1.5 pl-3 pr-8 text-[13px] font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-600/20 shadow-[0_1px_2px_rgba(0,0,0,0.02)] cursor-pointer"
               >
                 <option value="all">Status: All</option>
-                {Object.values(STAGES).map(stage => (
-                  <option key={stage.id} value={stage.id}>{stage.title}</option>
+                {stagesList.map(stage => (
+                  <option key={stage.key} value={stage.key}>{stage.title}</option>
                 ))}
               </select>
               <ChevronDownIcon className="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
@@ -568,7 +594,7 @@ export default function Leads() {
                   </tr>
                 ) : (
                   filteredLeads.map((item) => {
-                    const stage = STAGES[item.stage] || STAGES.new_lead;
+                    const stage = resolveStageInfo(item.stage, stageMap);
                     const isSelected = selectedLeadIds.includes(item._id);
 
                     return (
@@ -612,7 +638,7 @@ export default function Leads() {
                           <div className="flex items-center gap-2">
                             <SourceIcon source={item.source} />
                             <span className="text-[13px] text-slate-600 font-medium truncate" title={item.metaData?.formName || 'Meta Ads'}>
-                              {item.metaData?.formName || (item.source?.toLowerCase() === 'facebook' ? 'Meta Ads' : 'Manual Entry')}
+                              {formatSourceLabel(item)}
                             </span>
                           </div>
                         </td>
@@ -728,11 +754,15 @@ export default function Leads() {
             <form onSubmit={async (e) => {
               e.preventDefault();
               try {
-                await api.post('/clients', newLead);
+                await api.post('/clients', {
+                  ...newLead,
+                  stage: stagesList[0]?.key || newLead.stage || 'new_lead'
+                });
                 toast.success('Opportunity Registered');
+                setNewLead({ fullName: '', email: '', phone: '', source: 'manual', stage: stagesList[0]?.key || 'new_lead', loanAmount: '', propertyValue: '' });
                 setIsAddModalOpen(false);
                 fetchLeads();
-              } catch (err) { toast.error('Creation Failed'); }
+              } catch (err) { toast.error(err.response?.data?.message || 'Creation Failed'); }
             }} className="p-6 space-y-4">
               <div>
                 <label className="block text-[10px] font-black text-slate-400 uppercase mb-1.5 ml-1">Full Identity</label>

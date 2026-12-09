@@ -20,128 +20,9 @@ import {
 } from '@heroicons/react/24/outline';
 import { ChatBubbleLeftRightIcon, GlobeAltIcon } from '@heroicons/react/24/solid';
 
-const COLOR_CONFIG = {
-  blue: { 
-    id: 'blue',
-    name: 'Blue',
-    dot: 'bg-blue-500', 
-    bg: 'bg-blue-50/70', 
-    border: 'border-blue-200/80', 
-    text: 'text-blue-700', 
-    badgeBg: 'bg-blue-100 text-blue-800',
-    swatch: 'bg-blue-500 ring-blue-300'
-  },
-  indigo: { 
-    id: 'indigo',
-    name: 'Indigo',
-    dot: 'bg-indigo-500', 
-    bg: 'bg-indigo-50/70', 
-    border: 'border-indigo-200/80', 
-    text: 'text-indigo-700', 
-    badgeBg: 'bg-indigo-100 text-indigo-800',
-    swatch: 'bg-indigo-500 ring-indigo-300'
-  },
-  purple: { 
-    id: 'purple',
-    name: 'Purple',
-    dot: 'bg-purple-500', 
-    bg: 'bg-purple-50/70', 
-    border: 'border-purple-200/80', 
-    text: 'text-purple-700', 
-    badgeBg: 'bg-purple-100 text-purple-800',
-    swatch: 'bg-purple-500 ring-purple-300'
-  },
-  amber: { 
-    id: 'amber',
-    name: 'Amber',
-    dot: 'bg-amber-500', 
-    bg: 'bg-amber-50/70', 
-    border: 'border-amber-200/80', 
-    text: 'text-amber-700', 
-    badgeBg: 'bg-amber-100 text-amber-800',
-    swatch: 'bg-amber-500 ring-amber-300'
-  },
-  emerald: { 
-    id: 'emerald',
-    name: 'Emerald',
-    dot: 'bg-emerald-500', 
-    bg: 'bg-emerald-50/70', 
-    border: 'border-emerald-200/80', 
-    text: 'text-emerald-700', 
-    badgeBg: 'bg-emerald-100 text-emerald-800',
-    swatch: 'bg-emerald-500 ring-emerald-300'
-  },
-  rose: { 
-    id: 'rose',
-    name: 'Rose',
-    dot: 'bg-rose-500', 
-    bg: 'bg-rose-50/70', 
-    border: 'border-rose-200/80', 
-    text: 'text-rose-700', 
-    badgeBg: 'bg-rose-100 text-rose-800',
-    swatch: 'bg-rose-500 ring-rose-300'
-  },
-  teal: { 
-    id: 'teal',
-    name: 'Teal',
-    dot: 'bg-teal-500', 
-    bg: 'bg-teal-50/70', 
-    border: 'border-teal-200/80', 
-    text: 'text-teal-700', 
-    badgeBg: 'bg-teal-100 text-teal-800',
-    swatch: 'bg-teal-500 ring-teal-300'
-  },
-  cyan: { 
-    id: 'cyan',
-    name: 'Cyan',
-    dot: 'bg-cyan-500', 
-    bg: 'bg-cyan-50/70', 
-    border: 'border-cyan-200/80', 
-    text: 'text-cyan-700', 
-    badgeBg: 'bg-cyan-100 text-cyan-800',
-    swatch: 'bg-cyan-500 ring-cyan-300'
-  },
-  violet: { 
-    id: 'violet',
-    name: 'Violet',
-    dot: 'bg-violet-500', 
-    bg: 'bg-violet-50/70', 
-    border: 'border-violet-200/80', 
-    text: 'text-violet-700', 
-    badgeBg: 'bg-violet-100 text-violet-800',
-    swatch: 'bg-violet-500 ring-violet-300'
-  },
-  sky: { 
-    id: 'sky',
-    name: 'Sky',
-    dot: 'bg-sky-500', 
-    bg: 'bg-sky-50/70', 
-    border: 'border-sky-200/80', 
-    text: 'text-sky-700', 
-    badgeBg: 'bg-sky-100 text-sky-800',
-    swatch: 'bg-sky-500 ring-sky-300'
-  },
-  orange: { 
-    id: 'orange',
-    name: 'Orange',
-    dot: 'bg-orange-500', 
-    bg: 'bg-orange-50/70', 
-    border: 'border-orange-200/80', 
-    text: 'text-orange-700', 
-    badgeBg: 'bg-orange-100 text-orange-800',
-    swatch: 'bg-orange-500 ring-orange-300'
-  },
-  slate: { 
-    id: 'slate',
-    name: 'Slate',
-    dot: 'bg-slate-500', 
-    bg: 'bg-slate-100/70', 
-    border: 'border-slate-300', 
-    text: 'text-slate-700', 
-    badgeBg: 'bg-slate-200 text-slate-800',
-    swatch: 'bg-slate-500 ring-slate-300'
-  },
-};
+import { STAGE_COLORS } from '../utils/stages';
+
+const COLOR_CONFIG = STAGE_COLORS;
 
 export default function KanbanBoard() {
   const navigate = useNavigate();
@@ -205,7 +86,7 @@ export default function KanbanBoard() {
       setLoading(true);
       const [stagesRes, clientsRes] = await Promise.all([
         api.get('/stages'),
-        api.get('/clients?limit=1000')
+        api.get('/clients?limit=5000')
       ]);
 
       const fetchedStages = stagesRes.data?.stages || [];
@@ -226,6 +107,8 @@ export default function KanbanBoard() {
           order: st.order,
           isDefault: st.isDefault,
           ...styling,
+          bg: styling.boardBg || styling.bg,
+          border: styling.boardBorder || styling.border,
           items: []
         };
       });
@@ -311,7 +194,7 @@ export default function KanbanBoard() {
       toast.success(`Moved to ${finishCol.title}`);
     } catch (err) {
       console.error('Failed to update stage on drag:', err);
-      toast.error('Failed to move lead stage');
+      toast.error(err.response?.data?.message || 'Failed to move lead stage');
       fetchBoardData();
     }
   };
@@ -592,7 +475,7 @@ export default function KanbanBoard() {
             <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
               {Object.keys(columns).length} Stages
             </span>
-            {totalPipelineValue > 0 && (
+            {(isAdmin || user?.permissions?.viewFinancials) && totalPipelineValue > 0 && (
               <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-100">
                 ${totalPipelineValue.toLocaleString()} Value
               </span>
